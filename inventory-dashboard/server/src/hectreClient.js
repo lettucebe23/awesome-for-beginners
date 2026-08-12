@@ -1,3 +1,5 @@
+import { queryMockBins } from "./mockData.js";
+
 const HOSTS = {
   production: "https://external.api.hectre.com",
   development: "https://external-dev.api.hectre.com",
@@ -41,15 +43,17 @@ export class HectreClient {
     this.baseUrl = HOSTS[env] || HOSTS.development;
     this.authHeader =
       clientId && apiKey ? buildAuthHeader(clientId, apiKey) : null;
+    this.demoMode = !this.authHeader;
+    if (this.demoMode) {
+      console.warn(
+        "No Hectre credentials found (HECTRE_CLIENT_ID / HECTRE_API_KEY) - serving demo bin data instead of calling the real API."
+      );
+    }
   }
 
   async listBins(query = {}) {
-    if (!this.authHeader) {
-      const error = new Error(
-        "Missing Hectre credentials: set HECTRE_CLIENT_ID and HECTRE_API_KEY in server/.env"
-      );
-      error.status = 500;
-      throw error;
+    if (this.demoMode) {
+      return queryMockBins(query);
     }
 
     const url = new URL("/v1/bins", this.baseUrl);

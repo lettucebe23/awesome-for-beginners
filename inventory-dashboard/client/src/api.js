@@ -7,6 +7,10 @@ async function request(path, options) {
   return body;
 }
 
+export function fetchHealth() {
+  return request("/api/health");
+}
+
 export function fetchBins(filters) {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(filters)) {

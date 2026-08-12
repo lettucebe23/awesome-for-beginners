@@ -5,6 +5,7 @@ import ZoneSummary from "./components/ZoneSummary.jsx";
 import RecentActivity from "./components/RecentActivity.jsx";
 import MoveZoneModal from "./components/MoveZoneModal.jsx";
 import {
+  fetchHealth,
   fetchBins,
   fetchZones,
   fetchZoneSummary,
@@ -13,6 +14,7 @@ import {
 } from "./api.js";
 
 export default function App() {
+  const [demoMode, setDemoMode] = useState(false);
   const [filters, setFilters] = useState({});
   const [zoneFilter, setZoneFilter] = useState("");
   const [bins, setBins] = useState([]);
@@ -48,7 +50,9 @@ export default function App() {
       setHasMore(Boolean(res?.pagination?.next));
       setCursor(
         res?.pagination?.next
-          ? new URL(res.pagination.next).searchParams.get("cursor")
+          ? new URL(res.pagination.next, window.location.origin).searchParams.get(
+              "cursor"
+            )
           : null
       );
     } catch (err) {
@@ -56,6 +60,10 @@ export default function App() {
     } finally {
       setLoading(false);
     }
+  }, []);
+
+  useEffect(() => {
+    fetchHealth().then((res) => setDemoMode(Boolean(res.demoMode))).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -96,6 +104,14 @@ export default function App() {
           inventory through your facility.
         </p>
       </header>
+
+      {demoMode && (
+        <p className="demo-banner">
+          Demo mode: no Hectre credentials configured, showing sample bin
+          data. Add HECTRE_CLIENT_ID / HECTRE_API_KEY to server/.env for live
+          data.
+        </p>
+      )}
 
       <ZoneSummary summary={zoneSummary} />
 

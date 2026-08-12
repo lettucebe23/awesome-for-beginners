@@ -17,7 +17,9 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-app.get("/api/health", (_req, res) => res.json({ status: "ok" }));
+app.get("/api/health", (_req, res) =>
+  res.json({ status: "ok", demoMode: hectreClient.demoMode })
+);
 app.use("/api/bins", createBinsRouter(hectreClient));
 app.use("/api/zones", zonesRouter);
 

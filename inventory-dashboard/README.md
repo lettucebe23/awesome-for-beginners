@@ -34,7 +34,17 @@ inventory-dashboard/
 
 - Node.js 18+
 - A Hectre `clientId` and `apiKey` (Basic Auth credentials) for the
-  `/v1/bins` API
+  `/v1/bins` API — **optional**, see Demo mode below
+
+## Demo mode
+
+If `HECTRE_CLIENT_ID` / `HECTRE_API_KEY` aren't set in `server/.env`, the
+server automatically serves a small set of realistic sample bins
+(`server/src/mockData.js`) instead of calling the real Hectre API. This
+lets you try the full dashboard — filters, pagination, zone moves, the
+activity feed — with no credentials at all. The UI shows a "Demo mode"
+banner whenever this is active. Add real credentials to `.env` to switch
+to live data; no code changes needed.
 
 ## Setup
 
