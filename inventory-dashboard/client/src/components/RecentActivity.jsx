@@ -6,8 +6,11 @@ export default function RecentActivity({ moves }) {
   return (
     <ul className="activity-list">
       {moves.map((move, i) => (
-        <li key={`${move.binId}-${move.movedAt}-${i}`}>
-          <span className="activity-bin">{move.binId.slice(0, 8)}</span>
+        <li key={`${move.zoneKey}-${move.movedAt}-${i}`}>
+          <span className="activity-bin">
+            {move.growerName ? `${move.growerName} / ` : ""}
+            {move.binId || move.zoneKey}
+          </span>
           {move.fromZone ? (
             <>
               {" "}

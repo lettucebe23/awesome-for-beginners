@@ -57,21 +57,21 @@ export async function listZones() {
   return state.zones;
 }
 
-export async function getBinZone(binId) {
+export async function getBinZone(zoneKey) {
   const state = await load();
-  return state.binZones[binId] || null;
+  return state.binZones[zoneKey] || null;
 }
 
-export async function getBinZones(binIds) {
+export async function getBinZones(zoneKeys) {
   const state = await load();
   const result = {};
-  for (const id of binIds) {
-    result[id] = state.binZones[id] || null;
+  for (const key of zoneKeys) {
+    result[key] = state.binZones[key] || null;
   }
   return result;
 }
 
-export async function moveBinToZone(binId, zone, movedBy) {
+export async function moveBinToZone(zoneKey, zone, movedBy, meta = {}) {
   return synchronized(async () => {
     const state = await load();
     if (!state.zones.includes(zone)) {
@@ -82,19 +82,21 @@ export async function moveBinToZone(binId, zone, movedBy) {
       throw error;
     }
 
-    const previous = state.binZones[binId] || null;
+    const previous = state.binZones[zoneKey] || null;
     const record = {
       zone,
       updatedAt: new Date().toISOString(),
       movedBy: movedBy || null,
+      ...meta,
     };
-    state.binZones[binId] = record;
+    state.binZones[zoneKey] = record;
     state.moves.push({
-      binId,
+      zoneKey,
       fromZone: previous?.zone || null,
       toZone: zone,
       movedBy: record.movedBy,
       movedAt: record.updatedAt,
+      ...meta,
     });
     // Keep the log bounded.
     if (state.moves.length > 500) {

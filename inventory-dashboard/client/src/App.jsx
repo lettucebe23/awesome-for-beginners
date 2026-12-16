@@ -6,6 +6,7 @@ import RecentActivity from "./components/RecentActivity.jsx";
 import MoveZoneModal from "./components/MoveZoneModal.jsx";
 import {
   fetchHealth,
+  fetchGrowers,
   fetchBins,
   fetchZones,
   fetchZoneSummary,
@@ -15,10 +16,12 @@ import {
 
 export default function App() {
   const [demoMode, setDemoMode] = useState(false);
+  const [growers, setGrowers] = useState([]);
   const [filters, setFilters] = useState({});
   const [zoneFilter, setZoneFilter] = useState("");
+  const [growerFilter, setGrowerFilter] = useState("");
   const [bins, setBins] = useState([]);
-  const [cursor, setCursor] = useState(null);
+  const [cursors, setCursors] = useState({});
   const [hasMore, setHasMore] = useState(false);
   const [zones, setZones] = useState([]);
   const [zoneSummary, setZoneSummary] = useState({});
@@ -38,23 +41,22 @@ export default function App() {
     setRecentMoves(movesRes.moves);
   }, []);
 
-  const loadBins = useCallback(async (activeFilters, nextCursor) => {
+  const loadBins = useCallback(async (activeFilters, nextCursors) => {
     setLoading(true);
     setError(null);
     try {
-      const query = { ...activeFilters, limit: 50 };
-      if (nextCursor) query.cursor = nextCursor;
-      const res = await fetchBins(query);
-      const results = res?.data?.result || [];
-      setBins((prev) => (nextCursor ? [...prev, ...results] : results));
-      setHasMore(Boolean(res?.pagination?.next));
-      setCursor(
-        res?.pagination?.next
-          ? new URL(res.pagination.next, window.location.origin).searchParams.get(
-              "cursor"
-            )
-          : null
+      const res = await fetchBins(
+        { ...activeFilters, limit: 50 },
+        nextCursors || {}
       );
+      const results = res?.data?.result || [];
+      const isFirstPage = !nextCursors || Object.keys(nextCursors).length === 0;
+      setBins((prev) => (isFirstPage ? results : [...prev, ...results]));
+      setHasMore(Boolean(res?.pagination?.hasMore));
+      setCursors(res?.pagination?.nextCursors || {});
+      if (res?.errors?.length) {
+        setError(`Some growers failed to load: ${res.errors.join("; ")}`);
+      }
     } catch (err) {
       setError(err.message);
     } finally {
@@ -64,6 +66,7 @@ export default function App() {
 
   useEffect(() => {
     fetchHealth().then((res) => setDemoMode(Boolean(res.demoMode))).catch(() => {});
+    fetchGrowers().then((res) => setGrowers(res.growers)).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -78,11 +81,11 @@ export default function App() {
     setFilters(newFilters);
   }
 
-  async function handleConfirmMove(binId, zone, movedBy) {
-    await moveBinToZone(binId, zone, movedBy);
+  async function handleConfirmMove(growerId, binId, zone, movedBy) {
+    await moveBinToZone(growerId, binId, zone, movedBy);
     setBins((prev) =>
       prev.map((b) =>
-        b.binId === binId
+        b.growerId === growerId && b.binId === binId
           ? { ...b, inventoryZone: zone, inventoryZoneUpdatedAt: new Date().toISOString() }
           : b
       )
@@ -91,25 +94,28 @@ export default function App() {
     await refreshZoneData();
   }
 
-  const visibleBins = zoneFilter
-    ? bins.filter((b) => b.inventoryZone === zoneFilter)
-    : bins;
+  const visibleBins = bins.filter((b) => {
+    if (zoneFilter && b.inventoryZone !== zoneFilter) return false;
+    if (growerFilter && b.growerId !== growerFilter) return false;
+    return true;
+  });
 
   return (
     <div className="app">
       <header className="app-header">
         <h1>Harvest Bin Inventory</h1>
         <p className="app-subtitle">
-          Live bin data from Hectre, with local zone tracking for moving
-          inventory through your facility.
+          Combined bin data from {growers.length || "your"} grower
+          {growers.length === 1 ? "" : "s"}, with local zone tracking for
+          moving inventory through your facility.
         </p>
       </header>
 
       {demoMode && (
         <p className="demo-banner">
-          Demo mode: no Hectre credentials configured, showing sample bin
-          data. Add HECTRE_CLIENT_ID / HECTRE_API_KEY to server/.env for live
-          data.
+          Demo mode: no Hectre credentials configured for any grower, showing
+          sample bin data. List real growers with their clientId/apiKey in
+          server/growers.json for live data.
         </p>
       )}
 
@@ -120,6 +126,9 @@ export default function App() {
         zoneFilter={zoneFilter}
         zones={zones}
         onZoneFilterChange={setZoneFilter}
+        growerFilter={growerFilter}
+        growers={growers}
+        onGrowerFilterChange={setGrowerFilter}
       />
 
       {error && <p className="error">{error}</p>}
@@ -130,7 +139,7 @@ export default function App() {
         <button
           className="secondary load-more"
           disabled={loading}
-          onClick={() => loadBins(filters, cursor)}
+          onClick={() => loadBins(filters, cursors)}
         >
           {loading ? "Loading..." : "Load more"}
         </button>

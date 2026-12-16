@@ -1,0 +1,9 @@
+[
+  {
+    "id": "north-valley",
+    "name": "North Valley Orchard",
+    "clientId": "their-client-id",
+    "apiKey": "their-api-key",
+    "env": "development"
+  }
+]

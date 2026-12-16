@@ -13,7 +13,7 @@ export default function MoveZoneModal({ bin, zones, onCancel, onConfirm }) {
     setSubmitting(true);
     setError(null);
     try {
-      await onConfirm(bin.binId, zone, movedBy.trim() || undefined);
+      await onConfirm(bin.growerId, bin.binId, zone, movedBy.trim() || undefined);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -26,6 +26,12 @@ export default function MoveZoneModal({ bin, zones, onCancel, onConfirm }) {
       <div className="modal" onClick={(e) => e.stopPropagation()}>
         <h3>Move bin {bin.harvest?.binTicketId || bin.binId}</h3>
         <p className="modal-subtitle">
+          {bin.growerName && (
+            <>
+              Grower: <strong>{bin.growerName}</strong>
+              <br />
+            </>
+          )}
           Current zone: <strong>{bin.inventoryZone}</strong>
         </p>
         <form onSubmit={handleSubmit}>

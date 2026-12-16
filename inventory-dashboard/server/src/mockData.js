@@ -1,11 +1,10 @@
 // Demo data used when no Hectre credentials are configured, so the
 // dashboard (and the local zone-move flow in particular) can be tried
 // out without live API access. Shaped exactly like real /v1/bins records.
-
-const ORCHARDS = [
-  { orchardId: "orch-1", orchardName: "North Valley Orchard", orchardCode: "NVO-001" },
-  { orchardId: "orch-2", orchardName: "Sunrise Hills Orchard", orchardCode: "SHO-014" },
-];
+//
+// Each grower gets its own single demo orchard, derived from the grower's
+// name (passed in as `seed`) - growers don't share orchards in real life,
+// so the mock data shouldn't mix them up either.
 
 const VARIETIES = [
   { id: "var-gala", name: "Gala", fruitType: "Apple" },
@@ -24,8 +23,27 @@ const PICKERS = [
   { externalReferenceId: "pick-3", name: "Wei Chen" },
 ];
 
-function makeBin(i) {
-  const orchard = ORCHARDS[i % ORCHARDS.length];
+function slugify(text) {
+  return text
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/(^-|-$)/g, "");
+}
+
+function orchardFor(seed) {
+  const base = seed || "Demo";
+  const name = /orchard$/i.test(base) ? base : `${base} Orchard`;
+  const slug = slugify(name);
+  return {
+    orchardId: `orch-${slug}`,
+    orchardName: name,
+    orchardCode: `${slug.slice(0, 3).toUpperCase()}-001`,
+  };
+}
+
+function makeBin(i, seed) {
+  const seedSlug = seed ? slugify(seed) : "demo";
+  const orchard = orchardFor(seed);
   const variety = VARIETIES[i % VARIETIES.length];
   const supervisor = SUPERVISORS[i % SUPERVISORS.length];
   const picker = PICKERS[i % PICKERS.length];
@@ -33,7 +51,7 @@ function makeBin(i) {
   const effectiveDate = `2026-08-${String(day).padStart(2, "0")}`;
 
   return {
-    binId: `demo-bin-${String(i).padStart(3, "0")}`,
+    binId: `demo-${seedSlug}-bin-${String(i).padStart(3, "0")}`,
     createdOnLocal: `${effectiveDate}T08:30:00.000Z`,
     modifiedOnLocal: `${effectiveDate}T09:15:00.000Z`,
     deletedOn: null,
@@ -55,7 +73,7 @@ function makeBin(i) {
     harvest: {
       effectiveDate,
       pickNumber: 1 + (i % 3),
-      binTicketId: `BT-2026-${String(1000 + i)}`,
+      binTicketId: `BT-${seedSlug.toUpperCase().slice(0, 3)}-${String(1000 + i)}`,
       volume: 300 + ((i * 17) % 150),
     },
     people: {
@@ -71,8 +89,6 @@ function makeBin(i) {
     images: [],
   };
 }
-
-const ALL_BINS = Array.from({ length: 24 }, (_, i) => makeBin(i));
 
 function matches(bin, query) {
   const checks = [
@@ -95,8 +111,9 @@ function matches(bin, query) {
   return true;
 }
 
-export function queryMockBins(query = {}) {
-  const filtered = ALL_BINS.filter((bin) => matches(bin, query));
+export function queryMockBins(query = {}, seed) {
+  const allBins = Array.from({ length: 24 }, (_, i) => makeBin(i, seed));
+  const filtered = allBins.filter((bin) => matches(bin, query));
   const limit = Math.min(Number(query.limit) || 100, 1000);
 
   let startIndex = 0;

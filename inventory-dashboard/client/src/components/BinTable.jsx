@@ -7,6 +7,7 @@ export default function BinTable({ bins, onMove }) {
     <table className="bin-table">
       <thead>
         <tr>
+          <th>Grower</th>
           <th>Bin Ticket</th>
           <th>Orchard</th>
           <th>Block</th>
@@ -20,7 +21,8 @@ export default function BinTable({ bins, onMove }) {
       </thead>
       <tbody>
         {bins.map((bin) => (
-          <tr key={bin.binId}>
+          <tr key={`${bin.growerId}:${bin.binId}`}>
+            <td>{bin.growerName || "—"}</td>
             <td>{bin.harvest?.binTicketId || "—"}</td>
             <td>{bin.location?.orchardName || "—"}</td>
             <td>{bin.location?.blockName || "—"}</td>

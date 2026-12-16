@@ -11,7 +11,15 @@ const EMPTY = {
   pickerName: "",
 };
 
-export default function Filters({ onApply, zoneFilter, zones, onZoneFilterChange }) {
+export default function Filters({
+  onApply,
+  zoneFilter,
+  zones,
+  onZoneFilterChange,
+  growerFilter,
+  growers,
+  onGrowerFilterChange,
+}) {
   const [form, setForm] = useState(EMPTY);
 
   function update(key, value) {
@@ -27,6 +35,7 @@ export default function Filters({ onApply, zoneFilter, zones, onZoneFilterChange
     setForm(EMPTY);
     onApply(EMPTY);
     onZoneFilterChange("");
+    onGrowerFilterChange("");
   }
 
   return (
@@ -95,6 +104,20 @@ export default function Filters({ onApply, zoneFilter, zones, onZoneFilterChange
             onChange={(e) => update("pickerName", e.target.value)}
             placeholder="e.g. Garcia"
           />
+        </label>
+        <label>
+          Grower
+          <select
+            value={growerFilter}
+            onChange={(e) => onGrowerFilterChange(e.target.value)}
+          >
+            <option value="">All growers</option>
+            {growers.map((grower) => (
+              <option key={grower.id} value={grower.id}>
+                {grower.name}
+              </option>
+            ))}
+          </select>
         </label>
         <label>
           Zone (local)

@@ -39,21 +39,22 @@ function buildAuthHeader(clientId, apiKey) {
 }
 
 export class HectreClient {
-  constructor({ clientId, apiKey, env }) {
+  constructor({ clientId, apiKey, env, growerName }) {
     this.baseUrl = HOSTS[env] || HOSTS.development;
     this.authHeader =
       clientId && apiKey ? buildAuthHeader(clientId, apiKey) : null;
     this.demoMode = !this.authHeader;
+    this.growerName = growerName;
     if (this.demoMode) {
       console.warn(
-        "No Hectre credentials found (HECTRE_CLIENT_ID / HECTRE_API_KEY) - serving demo bin data instead of calling the real API."
+        `No Hectre credentials for grower "${growerName || "default"}" - serving demo bin data instead of calling the real API.`
       );
     }
   }
 
   async listBins(query = {}) {
     if (this.demoMode) {
-      return queryMockBins(query);
+      return queryMockBins(query, this.growerName);
     }
 
     const url = new URL("/v1/bins", this.baseUrl);
